@@ -1,12 +1,23 @@
 #include "Resistor.hpp"
+#include<stdexcept>
 
 void Resistor::set_value(double r)
 {
-  // TODO
+  if (r < 0)
+  {
+    throw std::invalid_argument("Resistor value must be positive.");
+  }
+  Component::set_value(r);
 }
 
 double Resistor::get_current() const
 {
-  // TODO
-  return 0.0;
+  if (get_value() ==0)
+  {
+    throw std::logic_error("Resistor value must be positive.");
+  }
+  
+  double voltage=get_voltage();
+  double resistance=get_value();
+  return voltage/resistance;
 }
