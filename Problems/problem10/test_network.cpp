@@ -126,6 +126,11 @@ TEST_CASE("Network: Test Resistor", "[network]")
   // test negative resistance
   REQUIRE_THROWS_AS(r.set_value(-resistance), std::invalid_argument);
 
+  Component &component_ref = r;
+  Component *component_ptr = &r;
+  REQUIRE_THROWS_AS(component_ref.set_value(-1), std::invalid_argument);
+  REQUIRE_THROWS_AS(component_ptr->set_value(-1), std::invalid_argument);
+
   // test current
   double v1 = 5.2, v2 = 1.3;
   node1ptr->set_voltage(v1);
@@ -197,24 +202,80 @@ TEST_CASE("Network: Test overriding and dynamic binding", "[network]")
 
 // Write your own test cases here.
 
+TEST_CASE("Network: Test PracticalVsCircuit", "[network]")
+{
+  double source_voltage = 12.0;
+  double source_resistance = 4.0;
+  PracticalVsCircuit circuit(source_voltage, source_resistance, 8.0);
+
+  REQUIRE(compare_double(circuit.get_source_voltage(), 8.0));
+  REQUIRE(compare_double(circuit.get_load_power(), 8.0));
+
+  circuit.set_load(4.0);
+  REQUIRE(compare_double(circuit.get_source_voltage(), 6.0));
+  REQUIRE(compare_double(circuit.get_load_power(), 9.0));
+
+  REQUIRE(circuit.maximum_power_transfer(source_resistance));
+  REQUIRE_FALSE(circuit.maximum_power_transfer(8.0));
+
+  REQUIRE_THROWS_AS(PracticalVsCircuit(source_voltage, 0.0, 8.0), std::invalid_argument);
+  REQUIRE_THROWS_AS(PracticalVsCircuit(source_voltage, source_resistance, 0.0), std::invalid_argument);
+  REQUIRE_THROWS_AS(circuit.set_load(0.0), std::invalid_argument);
+  REQUIRE_THROWS_AS(circuit.set_load(-1.0), std::invalid_argument);
+  REQUIRE_THROWS_AS(circuit.maximum_power_transfer(0.0), std::invalid_argument);
+
+  VoltageDivider *voltage_divider_ptr =
+      new PracticalVsCircuit(source_voltage, source_resistance, 8.0);
+  REQUIRE(compare_double(voltage_divider_ptr->get_source_voltage(), 8.0));
+  REQUIRE(compare_double(voltage_divider_ptr->VoltageDivider::get_source_voltage(), source_voltage));
+
+  Network *network_ptr = new PracticalVsCircuit(source_voltage, source_resistance, 8.0);
+  REQUIRE(compare_double(network_ptr->get_node_voltage(0), 0.0));
+
+  delete voltage_divider_ptr;
+  delete network_ptr;
+}
+
 // Uncomment these partial test cases when you are ready to test the dividers.
 
-// TEST_CASE("Network: Test VoltageDivider", "[network]")
-// {
-//   double voltage = 5.0;
-//   const int num = 2;
-//   double res[num] = {200, 400};
-//   VoltageDivider div(voltage, res, num);
+TEST_CASE("Network: Test VoltageDivider", "[network]")
+{
+  double voltage = 5.0;
+  const int num = 2;
+  double res[num] = {200, 400};
+  VoltageDivider div(voltage, res, num);
 
-//   // TODO
-// }
+  // TODO
+}
 
-// TEST_CASE("Network: Test CurrentDivider", "[network]")
-// {
-//   double current = 0.006;
-//   const int num = 2;
-//   double res[num] = {15000, 75000};
-//   CurrentDivider div(current, res, num);
+TEST_CASE("Network: Test VoltageDivider error messages", "[network]")
+{
+  double resistance = 100.0;
+  REQUIRE_THROWS_WITH(VoltageDivider(5.0, &resistance, 0), "Voltage divider must have at least one resistor");
 
-//   // TODO
-// }
+  double res[2] = {100.0, 200.0};
+  VoltageDivider div(5.0, res, 2);
+  REQUIRE_THROWS_WITH(div.get_resistance(-1), "Resistor index out of range");
+  REQUIRE_THROWS_WITH(div.set_resistance(0, -1.0), "Resistor value must be positive.");
+}
+
+TEST_CASE("Network: Test CurrentDivider", "[network]")
+{
+  double current = 0.006;
+  const int num = 2;
+  double res[num] = {15000, 75000};
+  CurrentDivider div(current, res, num);
+
+  // TODO
+}
+
+TEST_CASE("Network: Test CurrentDivider error messages", "[network]")
+{
+  double resistance = 100.0;
+  REQUIRE_THROWS_WITH(CurrentDivider(0.006, &resistance, 0), "Current divider must have at least one resistor");
+
+  double res[2] = {100.0, 200.0};
+  CurrentDivider div(0.006, res, 2);
+  REQUIRE_THROWS_WITH(div.get_resistor_current(0), "Resistor index out of range");
+  REQUIRE_THROWS_WITH(div.set_resistance(1, -1.0), "Resistance cannot be negative");
+}

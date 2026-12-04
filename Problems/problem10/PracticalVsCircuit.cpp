@@ -1,1 +1,41 @@
 #include "PracticalVsCircuit.hpp"
+#include <cmath>
+#include <stdexcept>
+
+PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl): VoltageDivider(vs, new double[2]{rs, rl},2)
+{
+}
+
+double PracticalVsCircuit::get_source_voltage() const
+{
+  double source_resistance = VoltageDivider::get_resistance(0);
+  double load_resistance = VoltageDivider::get_resistance(1);
+  return VoltageDivider::get_source_voltage() * load_resistance /
+         (source_resistance + load_resistance);
+}
+
+void PracticalVsCircuit::set_load(double rl)
+{
+  if (rl <= 0)
+  {
+    throw std::invalid_argument("Load resistance must be positive");
+  }
+
+  VoltageDivider::set_resistance(1, rl);
+}
+
+double PracticalVsCircuit::get_load_power() const
+{
+  double load_voltage = get_source_voltage();
+  return load_voltage * load_voltage / VoltageDivider::get_resistance(1);
+}
+
+bool PracticalVsCircuit::maximum_power_transfer(double rl)
+{
+  if (rl <= 0)
+  {
+    throw std::invalid_argument("Load resistance must be positive");
+  }
+
+  return std::abs(rl - VoltageDivider::get_resistance(0)) <= 1e-9;
+}

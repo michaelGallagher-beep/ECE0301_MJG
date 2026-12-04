@@ -17,6 +17,11 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
 
   for (int i = 0; i < num_res; i++)
   {
+    if (res[i] <= 0)
+    {
+      throw std::invalid_argument("Resistor value must be positive");
+    }
+    
     Resistor *r = new Resistor(res[i]);
     set_component(i + 1, r);
     connect_component_terminal_b(i + 1, i + 1);
