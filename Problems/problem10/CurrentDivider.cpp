@@ -15,11 +15,18 @@ CurrentDivider::CurrentDivider(double c, double res[], int num_res): Network(2, 
 
   for (int i = 0; i < num_res; i++)
   {
+    if (res[i] < 0)
+    {
+      throw std::invalid_argument("Resistance cannot be negative");
+    }
+
     Resistor *r = new Resistor(res[i]);
     set_component(i + 1, r);
-    connect_component_terminal_a(i + 1, 1);
-    connect_component_terminal_b(i + 1, 0);
+    connect_component_terminal_a(i + 1, 0);
+    connect_component_terminal_b(i + 1, 1);
   }
+
+  update_node_voltage();
 }
 
 
@@ -35,6 +42,10 @@ double CurrentDivider::get_source_current() const
 
 double CurrentDivider::get_resistance(int idx) const
 {
+  if (idx < 0 || idx >= get_num_resistors())
+  {
+    throw std::out_of_range("Resistor index out of range");
+  }
   return get_component_value(idx + 1);
 }
 
@@ -45,7 +56,7 @@ double CurrentDivider::get_resistor_voltage() const
 
 double CurrentDivider::get_resistor_current(int idx) const
 {
-  if (idx < 1 || idx >= get_num_resistors())
+  if (idx < 0 || idx >= get_num_resistors())
   {
     throw std::out_of_range("Resistor index out of range");
   }
@@ -56,11 +67,12 @@ double CurrentDivider::get_resistor_current(int idx) const
 void CurrentDivider::set_source_current(double c)
 {
   set_component_value(0, c);
+  update_node_voltage();
 }
 
 void CurrentDivider::set_resistance(int idx, double r)
 {
-  if (idx < 1 || idx >= get_num_resistors())
+  if (idx < 0 || idx >= get_num_resistors())
   {
     throw std::out_of_range("Resistor index out of range");
   }
@@ -71,4 +83,24 @@ void CurrentDivider::set_resistance(int idx, double r)
   }
 
   set_component_value(idx + 1, r);
+  update_node_voltage();
+}
+
+void CurrentDivider::update_node_voltage()
+{
+  set_node_voltage(0, 0);
+
+  double conductance = 0;
+  for (int i = 0; i < get_num_resistors(); i++)
+  {
+    double resistance = get_resistance(i);
+    if (resistance == 0)
+    {
+      set_node_voltage(1, 0);
+      return;
+    }
+    conductance += 1.0 / resistance;
+  }
+
+  set_node_voltage(1, get_source_current() / conductance);
 }

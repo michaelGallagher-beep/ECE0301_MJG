@@ -19,7 +19,7 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
   {
     if (res[i] <= 0)
     {
-      throw std::invalid_argument("Resistor value must be positive");
+      throw std::invalid_argument("Resistor value must be positive.");
     }
     
     Resistor *r = new Resistor(res[i]);
@@ -35,6 +35,8 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
       connect_component_terminal_a(i + 1, i + 2);
     }
   }
+
+  update_node_voltages();
 }
 
 int VoltageDivider:: get_num_resistors() const
@@ -78,6 +80,7 @@ double VoltageDivider::get_loop_current() const
 void VoltageDivider::set_source_voltage(double v)
 {
   set_component_value(0, v);
+  update_node_voltages();
 }
 
 void VoltageDivider::set_resistance(int idx, double r)
@@ -86,6 +89,31 @@ void VoltageDivider::set_resistance(int idx, double r)
   {
     throw std::out_of_range("Resistor index out of range");
   }
-  
+
+  if (r <= 0)
+  {
+    throw std::invalid_argument("Resistor value must be positive.");
+  }
+
   set_component_value(idx + 1, r);
+  update_node_voltages();
+}
+
+void VoltageDivider::update_node_voltages()
+{
+  set_node_voltage(0, 0);
+
+  double total_resistance = 0;
+  for (int i = 0; i < get_num_resistors(); i++)
+  {
+    total_resistance += get_resistance(i);
+  }
+
+  double lower_resistance = 0;
+  for (int i = get_num_resistors() - 1; i >= 0; i--)
+  {
+    lower_resistance += get_resistance(i);
+    set_node_voltage(i + 1, VoltageDivider::get_source_voltage() *
+                                 lower_resistance / total_resistance);
+  }
 }
