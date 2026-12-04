@@ -7,6 +7,9 @@
 
 class CurrentDivider : public Network
 {
+private:
+  void update_node_voltage();
+
 public:
   CurrentDivider(double c, double res[], int num_res);
   int get_num_resistors() const;

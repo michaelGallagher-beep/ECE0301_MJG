@@ -7,6 +7,9 @@
 
 class VoltageDivider : public Network
 {
+private:
+  void update_node_voltages();
+
 public:
   VoltageDivider(double v, double res[], int num_res);
   int get_num_resistors() const;

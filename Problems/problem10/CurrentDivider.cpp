@@ -26,22 +26,7 @@ CurrentDivider::CurrentDivider(double c, double res[], int num_res): Network(2, 
     connect_component_terminal_b(i + 1, 1);
   }
 
-  set_node_voltage(0, 0);
-  double conductance = 0;
-  for (int i = 0; i < num_res; i++)
-  {
-    if (res[i] == 0)
-    {
-      set_node_voltage(1, 0);
-      conductance = -1;
-      break;
-    }
-    conductance += 1.0 / res[i];
-  }
-  if (conductance >= 0)
-  {
-    set_node_voltage(1, c / conductance);
-  }
+  update_node_voltage();
 }
 
 
@@ -57,11 +42,11 @@ double CurrentDivider::get_source_current() const
 
 double CurrentDivider::get_resistance(int idx) const
 {
-  if (idx < 1 || idx > get_num_resistors())
+  if (idx < 0 || idx >= get_num_resistors())
   {
     throw std::out_of_range("Resistor index out of range");
   }
-  return get_component_value(idx);
+  return get_component_value(idx + 1);
 }
 
 double CurrentDivider::get_resistor_voltage() const
@@ -82,24 +67,7 @@ double CurrentDivider::get_resistor_current(int idx) const
 void CurrentDivider::set_source_current(double c)
 {
   set_component_value(0, c);
-
-  set_node_voltage(0, 0);
-  double conductance = 0;
-  for (int i = 0; i < get_num_resistors(); i++)
-  {
-    double resistance = get_resistance(i);
-    if (resistance == 0)
-    {
-      set_node_voltage(1, 0);
-      conductance = -1;
-      break;
-    }
-    conductance += 1.0 / resistance;
-  }
-  if (conductance >= 0)
-  {
-    set_node_voltage(1, c / conductance);
-  }
+  update_node_voltage();
 }
 
 void CurrentDivider::set_resistance(int idx, double r)
@@ -115,8 +83,13 @@ void CurrentDivider::set_resistance(int idx, double r)
   }
 
   set_component_value(idx, r);
+  update_node_voltage();
+}
 
+void CurrentDivider::update_node_voltage()
+{
   set_node_voltage(0, 0);
+
   double conductance = 0;
   for (int i = 0; i < get_num_resistors(); i++)
   {
