@@ -36,7 +36,20 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
     }
   }
 
-  update_node_voltages();
+  set_node_voltage(0, 0);
+
+  double total_resistance = 0;
+  for (int i = 0; i < num_res; i++)
+  {
+    total_resistance += res[i];
+  }
+
+  double lower_resistance = 0;
+  for (int i = num_res - 1; i >= 0; i--)
+  {
+    lower_resistance += res[i];
+    set_node_voltage(i + 1, v * lower_resistance / total_resistance);
+  }
 }
 
 int VoltageDivider:: get_num_resistors() const
@@ -80,7 +93,20 @@ double VoltageDivider::get_loop_current() const
 void VoltageDivider::set_source_voltage(double v)
 {
   set_component_value(0, v);
-  update_node_voltages();
+
+  set_node_voltage(0, 0);
+  double total_resistance = 0;
+  for (int i = 0; i < get_num_resistors(); i++)
+  {
+    total_resistance += get_resistance(i);
+  }
+
+  double lower_resistance = 0;
+  for (int i = get_num_resistors() - 1; i >= 0; i--)
+  {
+    lower_resistance += get_resistance(i);
+    set_node_voltage(i + 1, v * lower_resistance / total_resistance);
+  }
 }
 
 void VoltageDivider::set_resistance(int idx, double r)
@@ -96,13 +122,8 @@ void VoltageDivider::set_resistance(int idx, double r)
   }
 
   set_component_value(idx + 1, r);
-  update_node_voltages();
-}
 
-void VoltageDivider::update_node_voltages()
-{
   set_node_voltage(0, 0);
-
   double total_resistance = 0;
   for (int i = 0; i < get_num_resistors(); i++)
   {

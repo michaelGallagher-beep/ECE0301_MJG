@@ -2,7 +2,16 @@
 #include <cmath>
 #include <stdexcept>
 
-PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl): VoltageDivider(vs, new double[2]{rs, rl},2)
+PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl)
+    : VoltageDivider(vs,
+    [] (double source_r, double load_r)
+   {
+    static double resistances[2];
+    resistances[0] = source_r;
+    resistances[1] = load_r;
+     return resistances;
+  }(rs, rl),
+  2)
 {
 }
 
