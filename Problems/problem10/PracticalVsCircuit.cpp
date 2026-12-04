@@ -56,6 +56,6 @@ bool PracticalVsCircuit::maximum_power_transfer(double rl)
   }
 
   double source_resistance = VoltageDivider::get_resistance(0);
-  double tolerance = 1e-9 * (std::abs(rl) + std::abs(source_resistance) + 1);
+  double tolerance = 1e-9;
   return std::abs(rl - source_resistance) <= tolerance;
 }
