@@ -10,20 +10,17 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
     throw std::invalid_argument("Voltage divider must have at least one resistor");
   }
 
-  VoltageSource *vs = new VoltageSource(v);
+  VoltageSource *vs = new VoltageSource();
   set_component(0, vs);
   connect_component_terminal_a(0, 0);
   connect_component_terminal_b(0, 1);
+  set_component_value(0, v);
 
   for (int i = 0; i < num_res; i++)
   {
-    if (res[i] <= 0)
-    {
-      throw std::invalid_argument("Resistor value must be positive.");
-    }
-    
-    Resistor *r = new Resistor(res[i]);
+    Resistor *r = new Resistor();
     set_component(i + 1, r);
+    set_component_value(i + 1, res[i]);
     connect_component_terminal_b(i + 1, i + 1);
     
     if (i == num_res - 1)
@@ -88,11 +85,6 @@ void VoltageDivider::set_resistance(int idx, double r)
   if (idx<0 || idx >= get_num_resistors())
   {
     throw std::out_of_range("Resistor index out of range");
-  }
-
-  if (r <= 0)
-  {
-    throw std::invalid_argument("Resistor value must be positive.");
   }
 
   set_component_value(idx + 1, r);

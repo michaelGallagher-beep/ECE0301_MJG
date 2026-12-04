@@ -6,6 +6,15 @@ PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl)
     : VoltageDivider(vs,
     [] (double source_r, double load_r)
    {
+    if (source_r <= 0)
+    {
+      throw std::invalid_argument("Source resistance must be positive");
+    }
+    if (load_r <= 0)
+    {
+      throw std::invalid_argument("Load resistance must be positive");
+    }
+
     static double resistances[2];
     resistances[0] = source_r;
     resistances[1] = load_r;
@@ -46,5 +55,7 @@ bool PracticalVsCircuit::maximum_power_transfer(double rl)
     throw std::invalid_argument("Load resistance must be positive");
   }
 
-  return std::abs(rl - VoltageDivider::get_resistance(0)) <= 1e-9;
+  double source_resistance = VoltageDivider::get_resistance(0);
+  double tolerance = 1e-9 * (std::abs(rl) + std::abs(source_resistance) + 1);
+  return std::abs(rl - source_resistance) <= tolerance;
 }
