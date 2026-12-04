@@ -10,6 +10,7 @@ void Resistor::set_value(double r)
   Component::set_value(r);
 }
 
+//calculates current through resistor
 double Resistor::get_current() const
 {
   if (get_value() ==0)

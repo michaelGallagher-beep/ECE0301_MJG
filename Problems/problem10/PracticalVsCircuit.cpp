@@ -2,6 +2,7 @@
 #include <cmath>
 #include <stdexcept>
 
+//constructs a practical source using its internal resistance and load
 PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl)
     : VoltageDivider(vs,
     [] (double source_r, double load_r)
@@ -26,6 +27,7 @@ PracticalVsCircuit::PracticalVsCircuit(double vs, double rs, double rl)
 
 double PracticalVsCircuit::get_source_voltage() const
 {
+  //calculates the voltage across the load
   double source_resistance = VoltageDivider::get_resistance(0);
   double load_resistance = VoltageDivider::get_resistance(1);
   return VoltageDivider::get_source_voltage() * load_resistance /
@@ -44,6 +46,7 @@ void PracticalVsCircuit::set_load(double rl)
 
 double PracticalVsCircuit::get_load_power() const
 {
+  //calculates power from the load voltage and resistance
   double load_voltage = get_source_voltage();
   return load_voltage * load_voltage / VoltageDivider::get_resistance(1);
 }
@@ -55,6 +58,7 @@ bool PracticalVsCircuit::maximum_power_transfer(double rl)
     throw std::invalid_argument("Load resistance must be positive");
   }
 
+  //maximum power is transferred when load and source resistances match
   double source_resistance = VoltageDivider::get_resistance(0);
   double tolerance = 1e-9;
   return std::abs(rl - source_resistance) <= tolerance;

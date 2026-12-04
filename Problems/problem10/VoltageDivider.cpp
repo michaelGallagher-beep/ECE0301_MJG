@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 
+//constructs a series voltage divider
 VoltageDivider::VoltageDivider(double v, double res[], int num_res)
     : Network(num_res + 1, num_res + 1)
 {
@@ -36,6 +37,7 @@ VoltageDivider::VoltageDivider(double v, double res[], int num_res)
   update_node_voltages();
 }
 
+//gettor functions for the voltage divider
 int VoltageDivider:: get_num_resistors() const
 {
   return get_num_components() - 1;
@@ -74,6 +76,7 @@ double VoltageDivider::get_loop_current() const
   return get_source_voltage() / total_resistance;
 }
 
+//settor functions for the voltage divider
 void VoltageDivider::set_source_voltage(double v)
 {
   set_component_value(0, v);
@@ -91,6 +94,7 @@ void VoltageDivider::set_resistance(int idx, double r)
   update_node_voltages();
 }
 
+//updates the node voltages based on the source voltage and resistances
 void VoltageDivider::update_node_voltages()
 {
   set_node_voltage(0, 0);

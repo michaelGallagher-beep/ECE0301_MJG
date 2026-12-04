@@ -1,6 +1,7 @@
 #include "CurrentDivider.hpp"
 #include <stdexcept>
 
+//constructs current divider circuit
 CurrentDivider::CurrentDivider(double c, double res[], int num_res): Network(2, num_res+1)
 {
   if (num_res < 1)
@@ -19,6 +20,7 @@ CurrentDivider::CurrentDivider(double c, double res[], int num_res): Network(2, 
     Resistor *r = new Resistor();
     set_component(i + 1, r);
     set_component_value(i + 1, res[i]);
+    //each resistor is connected across the two nodes
     connect_component_terminal_a(i + 1, 0);
     connect_component_terminal_b(i + 1, 1);
   }
@@ -26,7 +28,7 @@ CurrentDivider::CurrentDivider(double c, double res[], int num_res): Network(2, 
   update_node_voltage();
 }
 
-
+//gettor functions for the current divider
 int CurrentDivider::get_num_resistors() const
 {
   return get_num_components() - 1;
@@ -61,6 +63,7 @@ double CurrentDivider::get_resistor_current(int idx) const
   return get_component_current(idx + 1);
 }
 
+//settor functions for the current divider
 void CurrentDivider::set_source_current(double c)
 {
   set_component_value(0, c);
@@ -78,6 +81,7 @@ void CurrentDivider::set_resistance(int idx, double r)
   update_node_voltage();
 }
 
+//updates the shared node voltage based on the current and resistances
 void CurrentDivider::update_node_voltage()
 {
   set_node_voltage(0, 0);
