@@ -24,6 +24,46 @@ bool compare_double(double val1, double val2)
 }
 
 // VoltageSource class unit tests
+TEST_CASE("Voltage Divider With Swapped Resistors", "[network]")
+{
+  double voltage = 5.0;
+  const int num = 4;
+  double res[num] = {100.0, 200.0, 300.0, 400.0};
+  VoltageDivider div(voltage, res, num);
+
+  REQUIRE(div.get_resistance(0) == 100.0);
+  REQUIRE(div.get_resistance(1) == 200.0);
+  
+  double V1initial=div.get_node_voltage(2);
+  double V2initial=div.get_node_voltage(0);
+
+    std::cout<<V1initial<<"L"<<std::endl;
+    std::cout<<V2initial<<"L"<<std::endl;
+  std::cout<<div.get_node_voltage(0)<<std::endl;
+  std::cout<<div.get_node_voltage(1)<<std::endl;
+  std::cout<<div.get_node_voltage(2)<<std::endl;
+  std::cout<<div.get_node_voltage(3)<<std::endl;  
+
+  div.set_resistance(0, 200.0);
+  div.set_resistance(1, 100.0);
+
+  REQUIRE(div.get_resistance(0) == 200.0);
+  REQUIRE(div.get_resistance(1) == 100.0);
+
+  double V1final=div.get_node_voltage(2);
+  double V2final=div.get_node_voltage(0);
+
+    std::cout<<V1final<<"L"<<std::endl;
+    std::cout<<V2final<<"L"<<std::endl;
+  std::cout<<div.get_node_voltage(0)<<std::endl;
+  std::cout<<div.get_node_voltage(1)<<std::endl;
+  std::cout<<div.get_node_voltage(2)<<std::endl;
+  std::cout<<div.get_node_voltage(3)<<std::endl; 
+
+  REQUIRE(V1initial - V1final > 1E-9);
+  REQUIRE(abs(V2initial - V2final) < 1E-9);
+}
+
 TEST_CASE("Network: Test VoltageSource", "[network]")
 {
   VoltageSource vs;
