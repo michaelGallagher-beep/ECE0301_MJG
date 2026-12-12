@@ -19,7 +19,7 @@ class Grid // TODO: make this a template class
 {
 private:
   int size;
-  T ***data;
+  T **data;
 
 public:
   static const int DEFAULT_SIZE;
@@ -36,5 +36,7 @@ public:
   void clear();
   void resize(int new_size);
 };
+
+#include "Grid.tpp"
 
 #endif
