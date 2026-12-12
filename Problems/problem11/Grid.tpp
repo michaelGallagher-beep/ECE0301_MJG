@@ -3,7 +3,8 @@
 #include <stdexcept>
 #include <algorithm>
 
-const int Grid::DEFAULT_SIZE = 15;
+template <typename T>
+const int Grid<T>::DEFAULT_SIZE = 15;
 
 template <typename T>
 Grid<T>::Grid() : size(DEFAULT_SIZE)
