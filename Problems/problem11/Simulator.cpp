@@ -1,16 +1,21 @@
 #include "Simulator.hpp"
-
+ 
 #include "visualizer/bitmap.hpp"
 #include "visualizer/GifFile.hpp"
-
+ 
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <ostream>
 #include <string>
 #include <vector>
-
+ 
 // Private helper methods.
+static bool in_grid(Location loc, int size)
+{
+  return loc.row >= 0 && loc.col >= 0 && loc.row < size && loc.col < size;
+}
+ 
 Location Simulator::loc_from_direction(Location loc, Direction dir)
 {
   Location newloc = loc;
@@ -30,55 +35,104 @@ Location Simulator::loc_from_direction(Location loc, Direction dir)
   }
   return newloc;
 }
-
+ 
 void Simulator::update_acorn(Location loc)
 {
-  // TODO
+  Agent *acorn = simgrid.get_cell(loc);
+  if (!acorn->can_act())
+  {
+    acorn->energize(0);
+    return;
+  }
+  int size = simgrid.get_size();
+  for (int i = 0; i < Acorn::MOVES; i++)
+  {
+    Location next = loc_from_direction(loc, acorn->action());
+    if (in_grid(next, size) && simgrid.get_cell(next) == nullptr)
+    {
+      simgrid.set_cell(next, new Acorn());
+      acorn->act();
+      return;
+    }
+    acorn->next_action();
+  }
 }
-
+ 
 void Simulator::update_squirrel(Location loc)
 {
   // TODO
 }
-
+ 
 void Simulator::update_fox(Location loc)
 {
   // TODO
 }
-
+ 
 // Public methods.
 Simulator::Simulator()
 {
 }
-
+ 
 Simulator::Simulator(int start_size)
 {
   simgrid.resize(start_size); // Grid::resize throws std::invalid_argument for an invalid size.
 }
-
+ 
 int Simulator::size() const
 {
   return simgrid.get_size();
 }
-
+ 
 AgentType Simulator::get_type(Location loc) const
 {
-  // TODO
-  return NONE;
+  Agent *agent = simgrid.get_cell(loc);
+  if (agent == nullptr)
+  {
+    return NONE;
+  }
+  return agent->get_type();
 }
-
+ 
 bool Simulator::set(Location loc, AgentType atype)
 {
-  // TODO
-  return false;
-}
-
-bool Simulator::done() const
-{
-  // TODO
+  if (atype == NONE || simgrid.get_cell(loc) != nullptr)
+  {
+    return false;
+  }
+  Agent *agent = nullptr;
+  if (atype == ACORN)
+  {
+    agent = new Acorn();
+  }
+  else if (atype == SQUL)
+  {
+    agent = new Squirrel();
+  }
+  else
+  {
+    agent = new Fox();
+  }
+  simgrid.set_cell(loc, agent);
   return true;
 }
-
+ 
+bool Simulator::done() const
+{
+  int size = simgrid.get_size();
+  for (int i = 0; i < size; i++)
+  {
+    for (int j = 0; j < size; j++)
+    {
+      AgentType type = get_type(Location{i, j});
+      if (type == SQUL || type == FOX)
+      {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+ 
 bool Simulator::remove(Location loc)
 {
   if (get_type(loc) == NONE)
@@ -88,12 +142,12 @@ bool Simulator::remove(Location loc)
   simgrid.set_cell(loc, nullptr);
   return true;
 }
-
+ 
 void Simulator::clear()
 {
   simgrid.clear();
 }
-
+ 
 bool Simulator::energize(Location loc, int energy)
 {
   if (simgrid.get_cell(loc) == nullptr)
@@ -103,7 +157,7 @@ bool Simulator::energize(Location loc, int energy)
   simgrid.get_cell(loc)->energize(energy);
   return true;
 }
-
+ 
 void Simulator::update()
 {
   int size = simgrid.get_size();
@@ -130,7 +184,7 @@ void Simulator::update()
     }
   }
 }
-
+ 
 bool Simulator::export_image(std::string outfile)
 {
   int size = simgrid.get_size();
@@ -141,14 +195,14 @@ bool Simulator::export_image(std::string outfile)
                                               : 0;
   int side = size * cell;
   Canvas img(side, side);
-
+ 
   for (int r = 0; r < size; r++)
   {
     for (int c = 0; c < size; c++)
     {
       int x0 = c * cell, y0 = r * cell;
       img.fill(x0, y0, cell, cell, (r + c) % 2 == 0 ? GRASS_A : GRASS_B);
-
+ 
       AgentType type = get_type(Location{r, c});
       if (type == NONE)
       {
@@ -189,7 +243,7 @@ bool Simulator::export_image(std::string outfile)
       }
     }
   }
-
+ 
   // the vector owns the pixels and frees them on every path out of this function
   std::vector<RGBPIXEL> pixels(std::size_t(side) * side);
   const uint8_t *rgba = img.data();
@@ -197,16 +251,16 @@ bool Simulator::export_image(std::string outfile)
   {
     pixels[i] = RGBPIXEL{rgba[4 * i + 2], rgba[4 * i + 1], rgba[4 * i]};
   }
-
+ 
   return export_bmp(RGBIMAGEDATA{pixels.data(), side, side}, outfile);
 }
-
+ 
 /*
 Animation export (provided, no changes needed).
-
+ 
   si.export_animation("my_run", 10);      // writes my_run.gif next to your test executable (build folder)
   si.export_animation("my_run", 10, 25);  // same, but 4 frames per second
-
+ 
 The GIF shows tick 0 (the grid as it is now) and then one frame after each update, so steps + 1 frames.
 The tick number is in the top-left corner and every agent shows its current energy:
   gold circle = Acorn, blue square = Squirrel, red triangle = Fox
@@ -227,26 +281,26 @@ bool Simulator::export_animation(std::string outfile, int steps, int delay)
                                               : 0;
   int bar = 24; // height of the top bar with the tick number
   int width = size * cell, height = size * cell + bar;
-
+ 
   GifFile gif(outfile + ".gif", width, height, delay);
   if (!gif.is_open())
   {
     return false;
   }
-
+ 
   Canvas img(width, height);
   for (int tick = 0; tick <= steps; tick++)
   {
     img.fill(0, 0, width, bar, TOP_BAR);
     img.number(tick, 6 + 4 * int(std::to_string(tick).size()), bar / 2, 2);
-
+ 
     for (int r = 0; r < size; r++)
     {
       for (int c = 0; c < size; c++)
       {
         int x0 = c * cell, y0 = bar + r * cell;
         img.fill(x0, y0, cell, cell, (r + c) % 2 == 0 ? GRASS_A : GRASS_B);
-
+ 
         AgentType type = get_type(Location{r, c});
         if (type == NONE)
         {
@@ -287,7 +341,7 @@ bool Simulator::export_animation(std::string outfile, int steps, int delay)
         }
       }
     }
-
+ 
     // the last frame stays on screen three times as long, so the loop is easy to follow
     if (!gif.add_frame(img, tick == steps ? 3 * delay : delay))
     {
@@ -298,15 +352,15 @@ bool Simulator::export_animation(std::string outfile, int steps, int delay)
       update();
     }
   }
-
+ 
   return gif.close();
 }
-
+ 
 /*
 Trace export (provided, no changes needed).
-
+ 
   si.export_trace(std::cout, 3);  // prints tick 0 and the 3 ticks after it (needs #include <iostream>)
-
+ 
 This is the text version of export_animation; the frame format is described in Simulator.hpp.
 The optional "visualize" build target uses it to write simulation_log.txt (see visualizer/README.txt).
 */
@@ -317,13 +371,13 @@ bool Simulator::export_trace(std::ostream &out, int steps)
   {
     return false;
   }
-
+ 
   for (int tick = 0; tick <= steps; tick++)
   {
     // each line is built first and written in one piece, then flushed
     out << "TICK\t" + std::to_string(tick) + "\t" + (done() ? "1" : "0") + "\n"
         << std::flush;
-
+ 
     for (int r = 0; r < size; r++)
     {
       std::string line = "ROW\t" + std::to_string(r);
@@ -357,7 +411,7 @@ bool Simulator::export_trace(std::ostream &out, int steps)
       out << line + "\n"
           << std::flush;
     }
-
+ 
     if (!out)
     {
       return false;
@@ -367,6 +421,6 @@ bool Simulator::export_trace(std::ostream &out, int steps)
       update();
     }
   }
-
+ 
   return true;
 }
