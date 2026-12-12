@@ -16,7 +16,8 @@ TODO (Milestone 2, Step 2a of the problem statement)
 class Acorn : public Agent
 {
 private:
-  // TODO: your private members
+  int energy;
+  int move_index;
 
 public:
   static const int PHOTO_ENERGY;
