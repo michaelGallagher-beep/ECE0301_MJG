@@ -1,55 +1,62 @@
 #include "Squirrel.hpp"
-
+ 
 const int Squirrel::MOVES = 2;
 const int Squirrel::MOVE_ENERGY = 5;
-
-Squirrel::Squirrel()
+ 
+Squirrel::Squirrel() : energy(4 * MOVE_ENERGY), move_index(0)
 {
-  // TODO
 }
-
-Squirrel::Squirrel(int e)
+ 
+Squirrel::Squirrel(int e) : energy(e), move_index(0)
 {
-  // TODO
 }
-
+ 
 AgentType Squirrel::get_type() const
 {
-  // TODO
-  return NONE;
+  return SQUL;
 }
-
+ 
 int Squirrel::get_energy() const
 {
-  // TODO
-  return 0;
+  return energy;
 }
-
+ 
 void Squirrel::energize(int e)
 {
-  // TODO
+  energy += e;
 }
-
+ 
 Direction Squirrel::action() const
 {
-  // TODO
-  return RIGHT;
+  if (move_index == 0)
+  {
+    return UP;
+  }
+  return LEFT;
 }
-
+ 
 Direction Squirrel::next_action()
 {
-  // TODO
-  return RIGHT;
+  move_index = (move_index + 1) % MOVES;
+  return action();
 }
-
+ 
 bool Squirrel::can_act() const
 {
-  // TODO
-  return false;
+  return energy > 0;
 }
-
+ 
 bool Squirrel::act()
 {
-  // TODO
-  return false;
+  if (!can_act())
+  {
+    return false;
+  }
+  energy -= MOVE_ENERGY;
+  if (energy < 0)
+  {
+    energy = 0;
+  }
+  next_action();
+  return true;
 }
