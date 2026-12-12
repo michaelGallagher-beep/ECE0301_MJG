@@ -1,55 +1,62 @@
 #include "Fox.hpp"
-
+ 
 const int Fox::MOVES = 4;
 const int Fox::MOVE_ENERGY = 7;
-
-Fox::Fox()
+ 
+Fox::Fox() : energy(7 * MOVE_ENERGY), move_index(0)
 {
-  // TODO
 }
-
-Fox::Fox(int e)
+ 
+Fox::Fox(int e) : energy(e), move_index(0)
 {
-  // TODO
 }
-
+ 
 AgentType Fox::get_type() const
 {
-  // TODO
-  return NONE;
+  return FOX;
 }
-
+ 
 int Fox::get_energy() const
 {
-  // TODO
-  return 0;
+  return energy;
 }
-
+ 
 void Fox::energize(int e)
 {
-  // TODO
+  energy += e;
 }
-
+ 
 Direction Fox::action() const
 {
-  // TODO
-  return RIGHT;
+  if (move_index == MOVES - 1)
+  {
+    return LEFT;
+  }
+  return UP;
 }
-
+ 
 Direction Fox::next_action()
 {
-  // TODO
-  return RIGHT;
+  move_index = (move_index + 1) % MOVES;
+  return action();
 }
-
+ 
 bool Fox::can_act() const
 {
-  // TODO
-  return false;
+  return energy > 0;
 }
-
+ 
 bool Fox::act()
 {
-  // TODO
-  return false;
+  if (!can_act())
+  {
+    return false;
+  }
+  energy -= MOVE_ENERGY;
+  if (energy < 0)
+  {
+    energy = 0;
+  }
+  next_action();
+  return true;
 }

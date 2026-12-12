@@ -16,7 +16,8 @@ TODO (Milestone 4 of the problem statement)
 class Fox : public Agent
 {
 private:
-  // TODO: your private members
+  int energy;
+  int move_index;
 
 public:
   static const int MOVES;

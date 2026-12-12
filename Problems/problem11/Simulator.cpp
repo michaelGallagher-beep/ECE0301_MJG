@@ -95,7 +95,37 @@ void Simulator::update_squirrel(Location loc)
  
 void Simulator::update_fox(Location loc)
 {
-  // TODO
+  Agent *fox = simgrid.get_cell(loc);
+  if (!fox->can_act())
+  {
+    remove(loc);
+    return;
+  }
+  int size = simgrid.get_size();
+  for (int i = 0; i < Fox::MOVES; i++)
+  {
+    Location next = loc_from_direction(loc, fox->action());
+    if (in_grid(next, size))
+    {
+      AgentType type = get_type(next);
+      if (type == NONE)
+      {
+        simgrid.move(loc, next);
+        fox->act();
+        return;
+      }
+      if (type == SQUL)
+      {
+        fox->energize(simgrid.get_cell(next)->get_energy());
+        remove(next);
+        simgrid.move(loc, next);
+        fox->act();
+        return;
+      }
+    }
+    fox->next_action();
+  }
+  fox->act();
 }
  
 // Public methods.
@@ -454,4 +484,3 @@ bool Simulator::export_trace(std::ostream &out, int steps)
  
   return true;
 }
- 
